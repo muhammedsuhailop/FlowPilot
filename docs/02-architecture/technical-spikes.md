@@ -41,3 +41,15 @@ Before scaffolding the full monorepo (`M3`) and implementing features (`M4+`), e
   - Workflow stops cleanly before final confirmation and returns `threadId`.
   - Restarting the Python process does not lose thread state.
   - Calling `resume` with `APPROVED` executes the final step; calling with `REJECTED` exits without committing.
+
+---
+
+## Executed Spike Results (2026-12-12)
+
+| Spike | Status | Verified Findings & Locked Decisions |
+| :--- | :---: | :--- |
+| **POC 1** | **PASS** | `pdfplumber` preserved 1-based `pageNumber` and extracted structured table rows (`Split Unit \| 250 AED`) cleanly from `rate-card-2026.pdf` and `amc-warranty-policy.pdf`. Note: PyMuPDF 2.2 deprecated `import fitz` in favor of `import pymupdf`. **Decision:** Use `pdfplumber` as primary extractor for tabular AC docs. |
+| **POC 2** | **PASS** | `fastembed` (`BAAI/bge-small-en-v1.5`, **384 dims**) embedded 8 chunks locally at $0 cost. Qdrant `tenantId` filtering isolated `coolbreeze_001` (`rate-card-2026.pdf p.1`, score `0.646`) from `desertfrost_002`, and `FilterSelector` delete removed 100% of targeted document vectors. |
+| **POC 3** | **PASS** | FastAPI + Pydantic `TriageResult` validated OpenRouter JSON responses cleanly (`WATER_LEAK`, `OUT_OF_SCOPE`), and automatic fallback on `429`/error succeeded. **Finding:** Hardcoded `:free` slugs rotate (`llama-3.3-70b-instruct:free` returned `404`); **`openrouter/free`** + cross-provider fallback (Gemini AI Studio / Groq) is more reliable, and prompts should explicitly map Dubai buildings (e.g., *Marina Gate 2*) to canonical zones (*Dubai Marina*). |
+| **POC 4** | **PASS** | `langgraph` + `langgraph-checkpoint-mongodb` (`MongoDBSaver` on MongoDB 8.0) persisted `interrupt()` state across **separate Python OS processes** and resumed cleanly for both `APPROVED` (`COMMITTED_SERVICE_REQUEST`) and `REJECTED` (`REJECTED_NO_BOOKING`). |
+

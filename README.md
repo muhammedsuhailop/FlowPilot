@@ -3,8 +3,8 @@
 **AI-Powered Business Operations Copilot** — Initial Domain: **UAE Facilities Management / AC Maintenance**
 
 ## Current Milestone
-- **Completed:** `M0` (Product Discovery), `M1` (Requirements, Workflows, AI Evals & Threat Model), `M2` (Architecture, DB/Vector Schemas, ADRs & Technical Spikes)
-- **Next:** Run `M2` Technical Spikes (`POC 1–4`) -> `M3` (Monorepo & Docker Dev Environment)
+- **Completed:** `M0` (Product Discovery), `M1` (Requirements, Workflows, AI Evals & Threat Model), `M2` (Architecture, DB/Vector Schemas, ADRs & **Technical Spikes POC 1–4 Passed**)
+- **Next:** `M3` (Monorepo Scaffolding & Local Dev Environment — note: Docker is not yet installed on this host; install Docker Desktop or run local Node + Python + MongoDB + Qdrant/Redis)
 
 ## Planning Documentation
 - **Product (`docs/00-product/`)**

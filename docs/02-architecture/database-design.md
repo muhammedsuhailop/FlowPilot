@@ -112,7 +112,7 @@
 ## 3. Qdrant Vector Collection (`flowpilot_chunks`)
 
 - **Distance Metric:** `Cosine`
-- **Vector Dimension:** Locked after `POC-02` based on chosen embedding model (e.g., `384` for `BAAI/bge-small-en-v1.5` via FastEmbed, or `768`/`3072` if Gemini embeddings).
+- **Vector Dimension:** **`384`** (locked via `POC-02` using `BAAI/bge-small-en-v1.5` via FastEmbed)
 - **Payload Schema:**
 ```json
 {
