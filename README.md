@@ -31,7 +31,9 @@ Prerequisites: Node.js 22+, Python 3.13, Docker Desktop (for MongoDB, Redis, Qdr
    ```
 2. Set `LLM_API_KEY` in `.env`. All services read this single root `.env`
    (API via `dotenv`, web via Vite `envDir`, AI service via `pydantic-settings`).
-3. Start backing services only: `docker compose up -d mongodb redis qdrant rustfs`
+3. Start backing services only: `docker compose up -d --wait mongodb redis qdrant rustfs`
+   - If a native MongoDB already listens on `27017`, set `MONGO_HOST_PORT=27018` and
+     `MONGO_URI=mongodb://localhost:27018/flowpilot` in `.env`, otherwise apps silently hit the native instance.
 4. Run the apps in separate terminals:
    ```bash
    npm run dev:api                                   # http://localhost:4000/health
