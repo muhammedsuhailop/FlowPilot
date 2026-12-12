@@ -4,7 +4,7 @@
 
 ## Current Milestone
 - **Completed:** `M0` (Product Discovery), `M1` (Requirements, Evals & Threat Model), `M2` (Architecture, ADRs & Technical Spikes POC 1–4), `M3` (Docker-Ready Monorepo & CI Scaffolding)
-- **In progress:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation): MongoDB data layer, tenant isolation, register/login/refresh/logout, request authentication, RBAC and rate limits done
+- **In progress:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation): MongoDB data layer, tenant isolation, register/login/refresh/logout, request authentication, RBAC, rate limits, and invites/user management done
 
 ## Monorepo Layout
 - `apps/web` — React + TypeScript + Vite + Tailwind CSS + Redux Toolkit / RTK Query
@@ -82,6 +82,7 @@ pytest
   - [ADR-0003: Object Storage & Vector DB](docs/02-architecture/adr/0003-object-storage-and-vector-db.md)
   - [ADR-0004: AI Orchestration](docs/02-architecture/adr/0004-ai-orchestration.md)
   - [ADR-0005: Authentication & Sessions](docs/02-architecture/adr/0005-authentication-and-sessions.md)
+  - [ADR-0006: Invites & Role Hierarchy](docs/02-architecture/adr/0006-invites-and-role-hierarchy.md)
 - **AI Engineering (`docs/03-ai/`)**
   - [AI Evaluation Dataset & Release Gates](docs/03-ai/ai-evaluation.md)
 - **Security (`docs/04-security/`)**
@@ -89,3 +90,4 @@ pytest
 - **API Contracts (`docs/05-api/`)**
   - [Internal Node <-> Python AI Contract](docs/05-api/internal-ai-api.md)
   - [Auth API (`/api/auth`)](docs/05-api/auth-api.md)
+  - [Users API (`/api/users`, invites)](docs/05-api/users-api.md)

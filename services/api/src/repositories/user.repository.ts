@@ -1,5 +1,5 @@
 import type { UserRole, UserStatus } from "@flowpilot/shared-types";
-import { isValidObjectId } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import { SKIP_TENANT_SCOPE, type TenantId } from "../db/tenancy.js";
 import { UserModel, type UserDocument } from "../models/user.model.js";
 
@@ -34,4 +34,30 @@ export function findUserByEmailForLogin(email: string): Promise<UserDocument | n
     .select("+passwordHash")
     .setOptions(SKIP_TENANT_SCOPE)
     .exec();
+}
+
+/**
+ * Compare-and-swap update: applies only if the user still has `expected` role/status, so two
+ * concurrent admin actions cannot interleave on stale reads. Returns the updated user or null.
+ */
+export function updateUserIf(
+  tenantId: TenantId,
+  userId: Types.ObjectId,
+  expected: { role?: UserRole; status?: UserStatus },
+  changes: { role?: UserRole; status?: UserStatus; passwordHash?: string; fullName?: string },
+): Promise<UserDocument | null> {
+  return UserModel.findOneAndUpdate(
+    { _id: userId, tenantId, ...expected },
+    { $set: changes },
+    { returnDocument: "after", runValidators: true },
+  ).exec();
+}
+
+/** Only INVITED users (cancelled invites) are ever deleted; real accounts are disabled instead. */
+export async function deleteInvitedUser(
+  tenantId: TenantId,
+  userId: Types.ObjectId,
+): Promise<boolean> {
+  const res = await UserModel.deleteOne({ _id: userId, tenantId, status: "INVITED" }).exec();
+  return res.deletedCount === 1;
 }

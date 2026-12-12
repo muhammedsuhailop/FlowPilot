@@ -40,6 +40,7 @@ async function main(): Promise<void> {
     corsOrigin: env.CORS_ORIGIN,
     isReady: async () => (await Promise.all([isDatabaseReady(), isRedisReady()])).every(Boolean),
     rateLimiter: new RedisRateLimiter(redis),
+    invites: { appBaseUrl: env.APP_BASE_URL, ttlHours: env.INVITE_TTL_HOURS },
     trustProxy: env.TRUST_PROXY_HOPS > 0 ? env.TRUST_PROXY_HOPS : false,
     auth: {
       accessSecret: env.JWT_ACCESS_SECRET,

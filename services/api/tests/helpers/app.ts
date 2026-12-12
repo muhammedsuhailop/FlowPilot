@@ -18,6 +18,7 @@ export const NO_RATE_LIMITS: RateLimitSettings = {
   loginPerEmail: unlimited,
   registerPerIp: unlimited,
   refreshPerIp: unlimited,
+  invitePerIp: unlimited,
   apiPerUser: unlimited,
 };
 
@@ -25,6 +26,7 @@ export function testApp(overrides: Partial<AppConfig> = {}) {
   return createApp({
     corsOrigin: "http://localhost:5173",
     auth: TEST_AUTH,
+    invites: { appBaseUrl: "http://localhost:5173", ttlHours: 72 },
     rateLimiter: new MemoryRateLimiter(),
     rateLimits: NO_RATE_LIMITS,
     ...overrides,

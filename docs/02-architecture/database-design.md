@@ -9,7 +9,7 @@
   - every `insertMany` / `bulkWrite` document or operation carries `tenantId`;
   - no update touches `tenantId` (including `$unset`/`$rename` and pipeline updates), and replacements keep the filter's `tenantId`;
   - `estimatedDocumentCount` is never used.
-- The only bypass is the explicit query option `SKIP_TENANT_SCOPE` (`{ skipTenantScope: true }`), used only for lookups that happen before the tenant is known: login-by-email, and refresh/logout session lookups by id. The session lookups also require the refresh token's HMAC. Raw driver access (`Model.collection.*`) bypasses Mongoose and must not be used for tenant-owned data.
+- The only bypass is the explicit query option `SKIP_TENANT_SCOPE` (`{ skipTenantScope: true }`), used only for lookups that happen before the tenant is known: login-by-email, refresh/logout session lookups by id, and invite preview/accept lookups by id. The session and invitation lookups also require the token's HMAC. Raw driver access (`Model.collection.*`) bypasses Mongoose and must not be used for tenant-owned data.
 - Repositories take a branded `TenantId`, which is only created from verified auth context or a server-created organization `_id`.
 - Qdrant uses a single collection (`flowpilot_chunks`) with **payload-based tenant partitioning** (`is_tenant: true` index on `tenantId`).
 - Object storage isolates binaries strictly under `tenants/{tenantId}/documents/{documentId}/{filename}`.
@@ -56,9 +56,21 @@
 | `expiresAt` | `Date` | Sliding expiry (default 7 days), never beyond `absoluteExpiresAt` |
 | `absoluteExpiresAt` | `Date` | Hard cap from login (default 30 days), immutable |
 | `lastUsedAt` | `Date` | |
-| `revokedAt` / `revokedReason` | `Date?` / `enum?` | `LOGOUT \| REUSE_DETECTED \| USER_INACTIVE \| ORGANIZATION_INACTIVE` |
+| `revokedAt` / `revokedReason` | `Date?` / `enum?` | `LOGOUT \| REUSE_DETECTED \| USER_INACTIVE \| ORGANIZATION_INACTIVE \| ROLE_CHANGED` |
 | `userAgent`, `ip` | `string?` | For a future "active devices" view |
 - **Indexes:** `{ expiresAt: 1 }` TTL (`expireAfterSeconds: 0`), `{ tenantId: 1, userId: 1 }`
+
+### 2.2b `invitations`
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `_id` | `ObjectId` | First part of the invite token `<invitationId>.<secret>` |
+| `tenantId` | `ObjectId` | Required, immutable (tenant plugin) |
+| `userId` | `ObjectId` | The INVITED user |
+| `invitedBy` | `ObjectId` | Inviting user |
+| `tokenHash` | `string` | `HMAC-SHA256(JWT_REFRESH_SECRET, "invite:" + secret)`, immutable |
+| `expiresAt` | `Date` | Default 72h after creation (`INVITE_TTL_HOURS`), immutable |
+| `acceptedAt` / `revokedAt` | `Date?` | Set atomically on accept; set on resend or cancel |
+- **Indexes:** `{ tenantId: 1, userId: 1, createdAt: -1 }`. Rows are kept after use as a record of who invited whom (see ADR-0006).
 
 ### 2.3 `documents`
 | Field | Type | Notes |
