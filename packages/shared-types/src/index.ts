@@ -9,7 +9,18 @@ export const UAE_DEFAULTS = {
   phoneRegex: /^\+971(?:5[024568]|2|3|4|6|7|9)\d{7}$/,
 } as const;
 
-export type UserRole = "BUSINESS_OWNER" | "BUSINESS_ADMIN" | "SUPPORT_AGENT" | "VIEWER";
+/** Ordered from most to least privileged. */
+export const USER_ROLES = ["BUSINESS_OWNER", "BUSINESS_ADMIN", "SUPPORT_AGENT", "VIEWER"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const USER_STATUSES = ["INVITED", "ACTIVE", "DISABLED"] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const ORGANIZATION_STATUSES = ["ACTIVE", "SUSPENDED"] as const;
+export type OrganizationStatus = (typeof ORGANIZATION_STATUSES)[number];
+
+export const WEEK_DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
+export type WeekDay = (typeof WEEK_DAYS)[number];
 
 export type AcType = "SPLIT" | "CENTRAL_DUCTED" | "CHILLER" | "WINDOW" | "UNKNOWN";
 

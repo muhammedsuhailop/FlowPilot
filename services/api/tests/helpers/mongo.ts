@@ -1,13 +1,16 @@
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
+import { inject } from "vitest";
 import { connectDatabase, disconnectDatabase } from "../../src/db/connection.js";
 
-let server: MongoMemoryServer | undefined;
-
-/** Start an isolated in-memory MongoDB and connect mongoose to it. No Docker needed. */
+/**
+ * Connect to the run-wide in-memory mongod (see tests/global-setup.ts) using a fresh database,
+ * so test files running in parallel never see each other's data. No Docker needed.
+ */
 export async function startTestDatabase(): Promise<void> {
-  server = await MongoMemoryServer.create();
-  await connectDatabase(server.getUri("flowpilot_test"));
+  const uri = new URL(inject("mongoUri"));
+  uri.pathname = `/test_${randomUUID().replaceAll("-", "")}`;
+  await connectDatabase(uri.toString());
 }
 
 /** Drop all data between tests while keeping indexes and the connection. */
@@ -17,7 +20,8 @@ export async function clearTestDatabase(): Promise<void> {
 }
 
 export async function stopTestDatabase(): Promise<void> {
+  if (mongoose.connection.readyState === mongoose.ConnectionStates.connected) {
+    await mongoose.connection.dropDatabase();
+  }
   await disconnectDatabase();
-  await server?.stop();
-  server = undefined;
 }
