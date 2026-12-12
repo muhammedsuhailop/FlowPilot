@@ -55,7 +55,7 @@ describe("models", () => {
 
     it("serializes with id and without _id/__v", async () => {
       const org = await OrganizationModel.create({ name: "CoolBreeze AC", slug: "coolbreeze" });
-      const json = org.toJSON() as Record<string, unknown>;
+      const json = org.toJSON() as unknown as Record<string, unknown>;
       expect(json.id).toBe(String(org._id));
       expect(json).not.toHaveProperty("_id");
       expect(json).not.toHaveProperty("__v");
@@ -90,7 +90,12 @@ describe("models", () => {
 
     it("rejects unknown roles and malformed emails", async () => {
       await expect(
-        UserModel.create({ tenantId, email: "a@x.test", fullName: "A", role: "PLATFORM_ADMIN" }),
+        UserModel.create({
+          tenantId,
+          email: "a@x.test",
+          fullName: "A",
+          role: "PLATFORM_ADMIN" as never,
+        }),
       ).rejects.toThrow(/role/);
       await expect(
         UserModel.create({ tenantId, email: "not-an-email", fullName: "A", role: "VIEWER" }),
