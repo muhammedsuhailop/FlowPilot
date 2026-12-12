@@ -9,14 +9,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:api": "npm --workspace=@flowpilot/api run dev",
-    "dev:web": "npm --workspace=@flowpilot/web run dev",
-    "build": "npm --workspace=@flowpilot/shared-types run build && npm --workspace=@flowpilot/api run build && npm --workspace=@flowpilot/web run build",
-    "typecheck": "npm --workspace=@flowpilot/shared-types run typecheck && npm --workspace=@flowpilot/api run typecheck && npm --workspace=@flowpilot/web run typecheck",
+    "dev:api": "npm run build:shared && npm --workspace=@flowpilot/api run dev",
+    "dev:web": "npm run build:shared && npm --workspace=@flowpilot/web run dev",
+    "build:shared": "npm --workspace=@flowpilot/shared-types run build",
+    "build": "npm run build:shared && npm --workspace=@flowpilot/api run build && npm --workspace=@flowpilot/web run build",
+    "typecheck": "npm run build:shared && npm --workspace=@flowpilot/api run typecheck && npm --workspace=@flowpilot/web run typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm --workspace=@flowpilot/api run test && npm --workspace=@flowpilot/web run test"
+    "test": "npm run build:shared && npm --workspace=@flowpilot/api run test && npm --workspace=@flowpilot/web run test"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
