@@ -1,0 +1,29 @@
+{
+  "name": "flowpilot-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FlowPilot AI - Multi-Tenant AI Business Operations Copilot (UAE AC Maintenance)",
+  "workspaces": [
+    "apps/*",
+    "services/api",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@flowpilot/api run dev",
+    "dev:web": "npm --workspace=@flowpilot/web run dev",
+    "build": "npm --workspace=@flowpilot/shared-types run build && npm --workspace=@flowpilot/api run build && npm --workspace=@flowpilot/web run build",
+    "typecheck": "npm --workspace=@flowpilot/shared-types run typecheck && npm --workspace=@flowpilot/api run typecheck && npm --workspace=@flowpilot/web run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm --workspace=@flowpilot/api run test && npm --workspace=@flowpilot/web run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}

@@ -3,8 +3,37 @@
 **AI-Powered Business Operations Copilot** — Initial Domain: **UAE Facilities Management / AC Maintenance**
 
 ## Current Milestone
-- **Completed:** `M0` (Product Discovery), `M1` (Requirements, Workflows, AI Evals & Threat Model), `M2` (Architecture, DB/Vector Schemas, ADRs & **Technical Spikes POC 1–4 Passed**)
-- **Next:** `M3` (Monorepo Scaffolding & Local Dev Environment — note: Docker is not yet installed on this host; install Docker Desktop or run local Node + Python + MongoDB + Qdrant/Redis)
+- **Completed:** `M0` (Product Discovery), `M1` (Requirements, Evals & Threat Model), `M2` (Architecture, ADRs & Technical Spikes POC 1–4), `M3` (Docker-Ready Monorepo & CI Scaffolding)
+- **Next:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation)
+
+## Monorepo Layout
+- `apps/web` — React + TypeScript + Vite + Tailwind CSS + Redux Toolkit / RTK Query
+- `services/api` — Node.js + Express + TypeScript (Auth, RBAC, Business APIs, BullMQ)
+- `services/ai-service` — Python + FastAPI (PDF extraction, embeddings, Qdrant RAG, LangGraph)
+- `packages/shared-types` — Shared TypeScript domain contracts and UAE defaults
+- `infrastructure/docker` — Production/dev Dockerfiles (`api`, `ai-service`, `web`)
+- `docs/` — Product, requirements, architecture, ADRs, AI evals, threat model, API contracts
+
+## Quick Start (Docker Compose)
+1. Copy `.env.example` to `.env` and fill your free-tier `LLM_API_KEY`.
+2. Start all services (MongoDB, Redis, Qdrant, RustFS, AI Service, API, Web):
+   ```bash
+   docker compose up --build
+   ```
+
+## Local Verification Commands
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+npm run build
+```
+For `services/ai-service`:
+```bash
+ruff check .
+pytest
+```
 
 ## Planning Documentation
 - **Product (`docs/00-product/`)**
