@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     A[Business Admin uploads PDF/DOCX/TXT] --> B[Node.js validates auth, tenantId, MIME & size]
-    B --> C[Store file in S3/MinIO under tenants/tenantId/documents/]
+    B --> C[Store file in S3-compatible storage under tenants/tenantId/documents/]
     C --> D[Create MongoDB Document record: UPLOADED]
     D --> E[Enqueue BullMQ job]
     E --> F[Python AI Service pulls file]
@@ -19,7 +19,7 @@ flowchart TD
 
 ### Deletion Integrity Rule
 Deleting a Knowledge Base document must atomically or idempotently:
-1. Remove the object from S3/MinIO (`tenants/{tenantId}/documents/{docId}`).
+1. Remove the object from S3-compatible storage (`tenants/{tenantId}/documents/{docId}`).
 2. Purge all Qdrant points matching `{ tenantId, documentId }`.
 3. Update/remove the MongoDB metadata record so deleted policies never surface in RAG.
 

@@ -39,7 +39,7 @@
 ### US-2.2 — Clean Document Deletion
 **As a** Business Admin, **I want** deleted documents removed from object storage and Qdrant **so that** outdated rates or policies are never retrieved.
 - **Acceptance Criteria:**
-  - Deleting a document removes the S3/MinIO file, removes/archives the MongoDB record, and deletes all Qdrant points matching `{ tenantId, documentId }`.
+  - Deleting a document removes the S3-compatible file, removes/archives the MongoDB record, and deletes all Qdrant points matching `{ tenantId, documentId }`.
 
 ---
 

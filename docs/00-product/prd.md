@@ -61,7 +61,7 @@ Every tenant-owned business document in MongoDB must enforce `tenantId: ObjectId
 | Order | Epic | Scope Summary |
 | :--- | :--- | :--- |
 | **Epic 1** | **Multi-Tenant Core & UAE Defaults** | JWT auth, org onboarding (`AED`, `Asia/Dubai`), RBAC, `tenantId` repository enforcement, audit logs, isolation tests. |
-| **Epic 2** | **Knowledge Base & Async Ingestion** | Upload API, MIME/size validation, S3/MinIO tenant-prefixed storage, BullMQ worker, Python extraction/chunking/embedding, Qdrant indexing with `tenantId` payload, retry & vector-clean delete. |
+| **Epic 2** | **Knowledge Base & Async Ingestion** | Upload API, MIME/size validation, S3-compatible tenant-prefixed storage (`RustFS`/`Backblaze B2`), BullMQ worker, Python extraction/chunking/embedding, Qdrant indexing with `tenantId` payload, retry & vector-clean delete. |
 | **Epic 3** | **Grounded RAG Copilot (Read-Only)** | Employee Q&A endpoint, mandatory Qdrant `tenantId` filter, document + page citations, strict abstention when unsupported, conversation history. |
 | **Epic 4** | **Core Business Ops (Non-AI CRUD)** | Manual CRUD for Customers (`+971`), Availability Zones/Slots, Service Requests (`POST/GET/PATCH`), and Operational Dashboard. **Must operate 100% independently of AI.** |
 | **Epic 5** | **Controlled AI Agent & Human Approval** | LangGraph workflow: intent/entity extraction, missing-field detection, typed Node.js tools (`search_knowledge_base`, `check_service_availability`, `create_service_request_draft`), interrupt/resume for Coordinator approval. |
