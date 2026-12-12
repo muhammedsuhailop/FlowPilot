@@ -1,0 +1,21 @@
+# Normalize line endings: LF in the repository AND in every working copy, on all platforms.
+# Prettier (format:check) and the Linux CI/Docker builds expect LF; without this, Windows
+# checkouts with core.autocrlf=true rewrite files as CRLF and format:check fails locally.
+* text=auto eol=lf
+
+# Windows-only scripts that cmd.exe needs as CRLF (none yet; kept for future additions).
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets: never touch line endings or show text diffs.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.zip binary
+*.gz binary
+*.woff binary
+*.woff2 binary
