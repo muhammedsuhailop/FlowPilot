@@ -5,6 +5,8 @@ import { UAE_DEFAULTS, type HealthResponse } from "@flowpilot/shared-types";
 
 export interface AppConfig {
   corsOrigin: string;
+  /** Readiness probe for dependencies (e.g. MongoDB). Omitted means "no dependencies to check". */
+  isReady?: () => Promise<boolean>;
 }
 
 export function createApp(config: AppConfig): Express {
@@ -26,8 +28,16 @@ export function createApp(config: AppConfig): Express {
     });
   };
 
+  // Liveness: the process is up. Readiness: its dependencies are reachable.
+  const readyHandler = async (_req: express.Request, res: express.Response) => {
+    const ready = config.isReady ? await config.isReady() : true;
+    res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "unavailable" });
+  };
+
   app.get("/health", healthHandler);
   app.get("/api/health", healthHandler);
+  app.get("/health/ready", readyHandler);
+  app.get("/api/health/ready", readyHandler);
 
   return app;
 }
