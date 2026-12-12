@@ -158,7 +158,7 @@
 
 ## 4. Redis Key & Queue Design
 - **BullMQ Queue `document-ingestion`:** Job payload `{ tenantId, documentId, storageKey, mimeType }`, 3 retry attempts with exponential backoff.
-- **Rate Limits:** `rl:{tenantId}:{userId}:{minute}`
+- **Rate Limits:** fixed-window counters `rl:{scope}:{id}:{windowIndex}` (one `INCR` + `PEXPIRE NX`), for example `rl:api:user:{tenantId}:{userId}:{n}` and `rl:login:email:{sha256(email)}:{n}`. Emails are hashed, never stored raw. Limits fail open if Redis is down (see `docs/05-api/auth-api.md`).
 - **Daily AI Token Budget:** `budget:tokens:{tenantId}:{YYYY-MM-DD}`
 
 ---

@@ -28,6 +28,8 @@ const envSchema = z
     /** Absolute cap from login, regardless of refreshes. */
     SESSION_MAX_AGE_DAYS: z.coerce.number().int().min(1).max(90).default(30),
     /** Defaults to true in production. Browsers only send Secure cookies over HTTPS. */
+    /** Number of reverse proxies in front of the API whose X-Forwarded-For is trusted. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     COOKIE_SECURE: z
       .enum(["true", "false"])
       .optional()

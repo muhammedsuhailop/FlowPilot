@@ -121,3 +121,63 @@ export interface ApiErrorResponse {
     details?: unknown;
   };
 }
+
+// ---------- RBAC (docs/00-product/user-personas.md §2) ----------
+
+/**
+ * Fine-grained permissions. "Read-only" and "Limited" cells in the persona matrix are split into
+ * separate view/act permissions so every cell maps to a yes/no check.
+ */
+export const PERMISSIONS = [
+  "ORG_SETTINGS_MANAGE",
+  "USERS_MANAGE",
+  "KNOWLEDGE_BASE_MANAGE",
+  "ZONES_MANAGE",
+  "ASSISTANT_VIEW",
+  "ASSISTANT_ASK",
+  "CUSTOMERS_VIEW",
+  "CUSTOMERS_MANAGE",
+  "SERVICE_REQUESTS_VIEW",
+  "SERVICE_REQUESTS_MANAGE",
+  "SERVICE_REQUESTS_APPROVE",
+  "DASHBOARD_VIEW",
+  "DASHBOARD_VIEW_FULL",
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const AGENT_PERMISSIONS = [
+  "ASSISTANT_VIEW",
+  "ASSISTANT_ASK",
+  "CUSTOMERS_VIEW",
+  "CUSTOMERS_MANAGE",
+  "SERVICE_REQUESTS_VIEW",
+  "SERVICE_REQUESTS_MANAGE",
+  "SERVICE_REQUESTS_APPROVE",
+  "DASHBOARD_VIEW",
+] as const satisfies readonly Permission[];
+
+const ADMIN_PERMISSIONS = [
+  ...AGENT_PERMISSIONS,
+  "USERS_MANAGE",
+  "KNOWLEDGE_BASE_MANAGE",
+  "ZONES_MANAGE",
+  "DASHBOARD_VIEW_FULL",
+] as const satisfies readonly Permission[];
+
+export const ROLE_PERMISSIONS: Readonly<Record<UserRole, readonly Permission[]>> = {
+  BUSINESS_OWNER: [...ADMIN_PERMISSIONS, "ORG_SETTINGS_MANAGE"],
+  BUSINESS_ADMIN: ADMIN_PERMISSIONS,
+  SUPPORT_AGENT: AGENT_PERMISSIONS,
+  // Read-only: sees the assistant, customers, service requests and the full dashboard.
+  VIEWER: [
+    "ASSISTANT_VIEW",
+    "CUSTOMERS_VIEW",
+    "SERVICE_REQUESTS_VIEW",
+    "DASHBOARD_VIEW",
+    "DASHBOARD_VIEW_FULL",
+  ],
+};
+
+export function can(role: UserRole, permission: Permission): boolean {
+  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+}

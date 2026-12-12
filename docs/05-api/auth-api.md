@@ -34,6 +34,32 @@ Errors (each also clears the cookie): `401 INVALID_REFRESH_TOKEN` (missing, malf
 ### `POST /api/auth/logout` → `204`
 Revokes the current session (if the cookie is valid) and clears the cookie. Idempotent.
 
+### `GET /api/me` → `200 { user, organization }`
+Requires `Authorization: Bearer <accessToken>`. Returns the signed-in user and their organization (`PublicUser`, `PublicOrganization`).
+
+## Authenticated requests
+Every route behind `authenticate()` (currently `/api/me`) verifies the access token (HS256 signature, issuer, audience, expiry, well-formed ids and role) **and** checks that its session is still live. Logout and token-reuse revocation therefore cut off access tokens immediately. `tenantId` and `role` for the request come only from the verified token; handlers read them with `requireAuth(req)`.
+
+| Status / code | Meaning | Client action |
+| :--- | :--- | :--- |
+| `401 UNAUTHENTICATED` | Missing, malformed or invalid token | Sign in |
+| `401 TOKEN_EXPIRED` | Access token expired | Call `/api/auth/refresh` (single-flight), retry once |
+| `401 SESSION_REVOKED` | Session logged out, revoked or expired | Sign in |
+| `403 FORBIDDEN` | Role lacks the permission (`ROLE_PERMISSIONS` in `shared-types`) | Hide or disable the action |
+
+## Rate limits
+Fixed windows in Redis (`rl:{scope}:{id}:{window}`). Over the limit → `429 RATE_LIMITED` with a `Retry-After` header (seconds). Emails are hashed before use as keys.
+
+| Scope | Limit |
+| :--- | :--- |
+| `POST /api/auth/login` per IP | 30 / 15 min |
+| `POST /api/auth/login` per account (email) | 10 / 15 min, which also blocks the correct password until the window resets |
+| `POST /api/auth/register` per IP | 10 / hour |
+| `POST /api/auth/refresh` per IP | 120 / min |
+| Authenticated API per user | 300 / min |
+
+Per-IP limits use the socket address unless `TRUST_PROXY_HOPS` is set, so clients cannot spoof `X-Forwarded-For`. Behind a reverse proxy, set `TRUST_PROXY_HOPS` to the number of proxies. If Redis is unavailable, limits **fail open** (requests are allowed and the error is logged) and `/health/ready` returns `503`.
+
 ## Error shape
 ```json
 { "error": { "code": "VALIDATION_ERROR", "message": "Invalid request", "details": [{ "path": "password", "message": "..." }] } }

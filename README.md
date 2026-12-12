@@ -4,7 +4,7 @@
 
 ## Current Milestone
 - **Completed:** `M0` (Product Discovery), `M1` (Requirements, Evals & Threat Model), `M2` (Architecture, ADRs & Technical Spikes POC 1–4), `M3` (Docker-Ready Monorepo & CI Scaffolding)
-- **In progress:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation): MongoDB data layer, tenant isolation, and register/login/refresh/logout done
+- **In progress:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation): MongoDB data layer, tenant isolation, register/login/refresh/logout, request authentication, RBAC and rate limits done
 
 ## Monorepo Layout
 - `apps/web` — React + TypeScript + Vite + Tailwind CSS + Redux Toolkit / RTK Query
@@ -53,6 +53,10 @@ npm run lint
 npm run format:check
 npm test
 npm run build
+```
+The Redis rate-limiter integration test runs only when `TEST_REDIS_URL` is set (CI sets it). Locally, with the Docker Redis running:
+```bash
+TEST_REDIS_URL=redis://localhost:6379 npm test
 ```
 For `services/ai-service` (using its `.venv`):
 ```bash

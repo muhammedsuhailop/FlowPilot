@@ -120,3 +120,21 @@ export async function revokeUserSessions(
   ).exec();
   return res.modifiedCount;
 }
+
+/** Per-request check behind authenticate(): tenant-scoped, so no bypass is needed. */
+export async function isSessionActive(
+  tenantId: TenantId,
+  sessionId: Types.ObjectId,
+  userId: Types.ObjectId,
+): Promise<boolean> {
+  const now = new Date();
+  const found = await SessionModel.exists({
+    _id: sessionId,
+    tenantId,
+    userId,
+    revokedAt: null,
+    expiresAt: { $gt: now },
+    absoluteExpiresAt: { $gt: now },
+  }).exec();
+  return found !== null;
+}

@@ -27,6 +27,6 @@ US-1.1 requires registration, login, JWT access tokens and refresh-token rotatio
 - Several devices per user can stay signed in, and each can be revoked individually.
 - A stolen refresh token stops working for both parties as soon as either uses it after the other, which forces a fresh login.
 - Two concurrent refreshes with the same token look identical to a replay and revoke the session, so the client **must** single-flight refreshes.
-- Access tokens stay valid until they expire (at most 15 minutes) after logout or revocation; request-time checks that need immediacy (step 4) can re-check the session by `sid`.
+- Every authenticated request also checks that the token's session (`sid`) is still live, at the cost of one indexed read. Logout and revocation therefore take effect immediately, not after the access token expires.
 - Refresh and logout look sessions up by id before the tenant is known, so they use the explicit `SKIP_TENANT_SCOPE` bypass; every such query also requires the token's HMAC.
 - `SameSite=Strict` requires the web app and API to be served from the same site (true for `localhost` in development and planned for production).
