@@ -9,7 +9,7 @@
   - every `insertMany` / `bulkWrite` document or operation carries `tenantId`;
   - no update touches `tenantId` (including `$unset`/`$rename` and pipeline updates), and replacements keep the filter's `tenantId`;
   - `estimatedDocumentCount` is never used.
-- The only bypass is the explicit query option `SKIP_TENANT_SCOPE` (`{ skipTenantScope: true }`), reserved for deliberate cross-tenant lookups such as login-by-email. Raw driver access (`Model.collection.*`) bypasses Mongoose and must not be used for tenant-owned data.
+- The only bypass is the explicit query option `SKIP_TENANT_SCOPE` (`{ skipTenantScope: true }`), used only for lookups that happen before the tenant is known: login-by-email, and refresh/logout session lookups by id. The session lookups also require the refresh token's HMAC. Raw driver access (`Model.collection.*`) bypasses Mongoose and must not be used for tenant-owned data.
 - Repositories take a branded `TenantId`, which is only created from verified auth context or a server-created organization `_id`.
 - Qdrant uses a single collection (`flowpilot_chunks`) with **payload-based tenant partitioning** (`is_tenant: true` index on `tenantId`).
 - Object storage isolates binaries strictly under `tenants/{tenantId}/documents/{documentId}/{filename}`.
@@ -43,7 +43,22 @@
 | `status` | `enum` | `INVITED \| ACTIVE \| DISABLED` (default `ACTIVE`) |
 - **Indexes:** `{ email: 1 }` (unique — MVP: one account per email platform-wide, so login resolves the tenant from the email), `{ tenantId: 1, role: 1 }`
 - `passwordHash` is `select: false` and stripped from JSON output; it is optional so `INVITED` users can exist before setting a password.
-- Refresh tokens are **not** stored on the user: they live in a per-device `sessions` collection (added with the auth endpoints in M4) so several devices can stay signed in and refresh-token reuse can be detected per session.
+- Refresh tokens are **not** stored on the user: they live in the per-device `sessions` collection below (see ADR-0005).
+
+### 2.2a `sessions`
+| Field | Type | Notes |
+| :--- | :--- | :--- |
+| `_id` | `ObjectId` | First part of the opaque refresh token `<sessionId>.<secret>` |
+| `tenantId` | `ObjectId` | Required, immutable (tenant plugin) |
+| `userId` | `ObjectId` | Required, immutable |
+| `tokenHash` | `string` | `HMAC-SHA256(JWT_REFRESH_SECRET, secret)` of the current refresh token |
+| `previousTokenHash` | `string?` | Hash of the rotated-away token; seeing it again means token reuse, and the session is revoked |
+| `expiresAt` | `Date` | Sliding expiry (default 7 days), never beyond `absoluteExpiresAt` |
+| `absoluteExpiresAt` | `Date` | Hard cap from login (default 30 days), immutable |
+| `lastUsedAt` | `Date` | |
+| `revokedAt` / `revokedReason` | `Date?` / `enum?` | `LOGOUT \| REUSE_DETECTED \| USER_INACTIVE \| ORGANIZATION_INACTIVE` |
+| `userAgent`, `ip` | `string?` | For a future "active devices" view |
+- **Indexes:** `{ expiresAt: 1 }` TTL (`expireAfterSeconds: 0`), `{ tenantId: 1, userId: 1 }`
 
 ### 2.3 `documents`
 | Field | Type | Notes |
@@ -143,7 +158,7 @@
 
 ## 4. Redis Key & Queue Design
 - **BullMQ Queue `document-ingestion`:** Job payload `{ tenantId, documentId, storageKey, mimeType }`, 3 retry attempts with exponential backoff.
-- **Rate Limits:** `rl:{tenantId}:{userId}:{minute}`
+- **Rate Limits:** fixed-window counters `rl:{scope}:{id}:{windowIndex}` (one `INCR` + `PEXPIRE NX`), for example `rl:api:user:{tenantId}:{userId}:{n}` and `rl:login:email:{sha256(email)}:{n}`. Emails are hashed, never stored raw. Limits fail open if Redis is down (see `docs/05-api/auth-api.md`).
 - **Daily AI Token Budget:** `budget:tokens:{tenantId}:{YYYY-MM-DD}`
 
 ---

@@ -4,7 +4,7 @@
 
 ## Current Milestone
 - **Completed:** `M0` (Product Discovery), `M1` (Requirements, Evals & Threat Model), `M2` (Architecture, ADRs & Technical Spikes POC 1–4), `M3` (Docker-Ready Monorepo & CI Scaffolding)
-- **Next:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation)
+- **In progress:** `M4` (Authentication, Organizations, RBAC & Multi-Tenant Isolation): MongoDB data layer, tenant isolation, register/login/refresh/logout, request authentication, RBAC and rate limits done
 
 ## Monorepo Layout
 - `apps/web` — React + TypeScript + Vite + Tailwind CSS + Redux Toolkit / RTK Query
@@ -54,6 +54,10 @@ npm run format:check
 npm test
 npm run build
 ```
+The Redis rate-limiter integration test runs only when `TEST_REDIS_URL` is set (CI sets it). Locally, with the Docker Redis running:
+```bash
+TEST_REDIS_URL=redis://localhost:6379 npm test
+```
 For `services/ai-service` (using its `.venv`):
 ```bash
 ruff check .
@@ -77,9 +81,11 @@ pytest
   - [ADR-0002: Backend Separation](docs/02-architecture/adr/0002-backend-separation.md)
   - [ADR-0003: Object Storage & Vector DB](docs/02-architecture/adr/0003-object-storage-and-vector-db.md)
   - [ADR-0004: AI Orchestration](docs/02-architecture/adr/0004-ai-orchestration.md)
+  - [ADR-0005: Authentication & Sessions](docs/02-architecture/adr/0005-authentication-and-sessions.md)
 - **AI Engineering (`docs/03-ai/`)**
   - [AI Evaluation Dataset & Release Gates](docs/03-ai/ai-evaluation.md)
 - **Security (`docs/04-security/`)**
   - [Threat Model (OWASP LLM Top 10 – 2026)](docs/04-security/threat-model.md)
 - **API Contracts (`docs/05-api/`)**
   - [Internal Node <-> Python AI Contract](docs/05-api/internal-ai-api.md)
+  - [Auth API (`/api/auth`)](docs/05-api/auth-api.md)
