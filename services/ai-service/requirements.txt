@@ -1,14 +1,16 @@
-fastapi>=0.115.0
-uvicorn[standard]>=0.34.0
-pydantic>=2.10.0
-pydantic-settings>=2.7.0
-httpx>=0.28.0
-pdfplumber>=0.11.0
-qdrant-client>=1.13.0
-fastembed>=0.5.0
-openai>=1.60.0
-langgraph>=0.3.0
-langgraph-checkpoint-mongodb>=0.1.0
-pymongo>=4.10.0
-boto3>=1.36.0
-langfuse>=2.50.0
+# Pinned to the versions validated by the M2 spikes (spikes/.venv). Bump deliberately and re-run
+# `ruff check . && pytest` plus the relevant spike before committing an upgrade.
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+pdfplumber==0.11.11
+qdrant-client==1.20.1
+fastembed==0.9.1
+openai==3.68.0
+langgraph==1.3.3
+langgraph-checkpoint-mongodb==0.5.1
+pymongo==4.20.3
+boto3==1.44.23
+langfuse==5.3.0
