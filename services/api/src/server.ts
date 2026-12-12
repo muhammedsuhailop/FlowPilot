@@ -15,7 +15,18 @@ async function main(): Promise<void> {
   await connectDatabase(env.MONGO_URI);
   console.log("[flowpilot-api] connected to MongoDB");
 
-  const app = createApp({ corsOrigin: env.CORS_ORIGIN, isReady: isDatabaseReady });
+  const app = createApp({
+    corsOrigin: env.CORS_ORIGIN,
+    isReady: isDatabaseReady,
+    auth: {
+      accessSecret: env.JWT_ACCESS_SECRET,
+      refreshSecret: env.JWT_REFRESH_SECRET,
+      accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+      refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+      sessionMaxAgeDays: env.SESSION_MAX_AGE_DAYS,
+      cookieSecure: env.COOKIE_SECURE,
+    },
+  });
   const server = app.listen(env.API_PORT, () => {
     console.log(`[flowpilot-api] listening on http://localhost:${env.API_PORT}`);
   });

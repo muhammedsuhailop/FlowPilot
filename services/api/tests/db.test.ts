@@ -1,7 +1,7 @@
 import request from "supertest";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.js";
+import { testApp } from "./helpers/app.js";
 import { disconnectDatabase, isDatabaseReady } from "../src/db/connection.js";
 import { clearTestDatabase, startTestDatabase, stopTestDatabase } from "./helpers/mongo.js";
 
@@ -22,7 +22,7 @@ describe("database connection", () => {
   });
 
   it("reports 200 ready on /health/ready while connected", async () => {
-    const app = createApp({ corsOrigin: "http://localhost:5173", isReady: isDatabaseReady });
+    const app = testApp({ isReady: isDatabaseReady });
     const res = await request(app).get("/health/ready");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ status: "ready" });
@@ -30,7 +30,7 @@ describe("database connection", () => {
 
   it("reports 503 once the connection is gone", async () => {
     await disconnectDatabase();
-    const app = createApp({ corsOrigin: "http://localhost:5173", isReady: isDatabaseReady });
+    const app = testApp({ isReady: isDatabaseReady });
     const res = await request(app).get("/health/ready");
     expect(res.status).toBe(503);
     expect(res.body).toEqual({ status: "unavailable" });

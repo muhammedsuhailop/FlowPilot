@@ -68,3 +68,56 @@ export interface HealthResponse {
     timezone: typeof UAE_DEFAULTS.timezone;
   };
 }
+
+// ---------- Auth API (services/api /api/auth/*) ----------
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  status: UserStatus;
+}
+
+export interface PublicOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  currency: string;
+  timezone: string;
+}
+
+export interface RegisterRequest {
+  organizationName: string;
+  /** Optional URL-safe slug; derived from organizationName when omitted. */
+  organizationSlug?: string;
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/**
+ * Returned by register, login and refresh. The refresh token is never in the body: it is set as
+ * an httpOnly cookie scoped to /api/auth. Keep the access token in memory only.
+ */
+export interface AuthResponse {
+  accessToken: string;
+  tokenType: "Bearer";
+  /** Seconds until the access token expires. */
+  expiresIn: number;
+  user: PublicUser;
+  organization: PublicOrganization;
+}
+
+export interface ApiErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+}
