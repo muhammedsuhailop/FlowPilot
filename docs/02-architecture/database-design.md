@@ -3,6 +3,14 @@
 ## 1. Multi-Tenancy Data Rules
 - Every tenant-owned MongoDB collection includes `tenantId: ObjectId` (required, indexed), `createdAt: Date`, and `updatedAt: Date`.
 - Repository methods require `tenantId` from the authenticated request context—never from client request bodies.
+- **Data-layer enforcement (`services/api/src/db/tenancy.ts`):** every tenant-owned Mongoose schema spreads `tenantOwnedFields` (required, immutable, indexed `tenantId`) and applies `tenantScopePlugin`, which throws `TenantScopeError` unless:
+  - every find/count/distinct/update/delete/replace filter contains `tenantId` as one concrete ObjectId (operators such as `$ne`, `$exists`, `$in` are rejected);
+  - every `aggregate` pipeline starts with a `$match` on a concrete `tenantId`;
+  - every `insertMany` / `bulkWrite` document or operation carries `tenantId`;
+  - no update touches `tenantId` (including `$unset`/`$rename` and pipeline updates), and replacements keep the filter's `tenantId`;
+  - `estimatedDocumentCount` is never used.
+- The only bypass is the explicit query option `SKIP_TENANT_SCOPE` (`{ skipTenantScope: true }`), reserved for deliberate cross-tenant lookups such as login-by-email. Raw driver access (`Model.collection.*`) bypasses Mongoose and must not be used for tenant-owned data.
+- Repositories take a branded `TenantId`, which is only created from verified auth context or a server-created organization `_id`.
 - Qdrant uses a single collection (`flowpilot_chunks`) with **payload-based tenant partitioning** (`is_tenant: true` index on `tenantId`).
 - Object storage isolates binaries strictly under `tenants/{tenantId}/documents/{documentId}/{filename}`.
 
@@ -21,6 +29,7 @@
 | `operatingHours` | `object` | `{ days: ["MON".."SAT"], start: "08:00", end: "20:00" }` |
 | `status` | `enum` | `ACTIVE \| SUSPENDED` |
 - **Indexes:** `{ slug: 1 }` (unique)
+- `slug`: lowercase, 3–63 chars, `^[a-z0-9]+(-[a-z0-9]+)*$`. `operatingHours.end` must be after `start`; validated on create/save, so settings changes go through `document.save()`.
 
 ### 2.2 `users`
 | Field | Type | Notes |
@@ -28,12 +37,13 @@
 | `_id` | `ObjectId` | |
 | `tenantId` | `ObjectId` | Required |
 | `email` | `string` | Normalized lowercase |
-| `passwordHash` | `string` | Argon2 / bcrypt hash |
+| `passwordHash` | `string?` | Argon2id hash |
 | `fullName` | `string` | |
 | `role` | `enum` | `BUSINESS_OWNER \| BUSINESS_ADMIN \| SUPPORT_AGENT \| VIEWER` |
-| `refreshTokenHash` | `string?` | Rotated on refresh |
-| `status` | `enum` | `INVITED \| ACTIVE \| DISABLED` |
-- **Indexes:** `{ email: 1 }` (unique), `{ tenantId: 1, role: 1 }`
+| `status` | `enum` | `INVITED \| ACTIVE \| DISABLED` (default `ACTIVE`) |
+- **Indexes:** `{ email: 1 }` (unique — MVP: one account per email platform-wide, so login resolves the tenant from the email), `{ tenantId: 1, role: 1 }`
+- `passwordHash` is `select: false` and stripped from JSON output; it is optional so `INVITED` users can exist before setting a password.
+- Refresh tokens are **not** stored on the user: they live in a per-device `sessions` collection (added with the auth endpoints in M4) so several devices can stay signed in and refresh-token reuse can be detected per session.
 
 ### 2.3 `documents`
 | Field | Type | Notes |
