@@ -1,11 +1,18 @@
 """Validated environment settings for FlowPilot AI Service."""
 
+from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Monorepo root .env (services/ai-service/app/config.py -> repo root), then a service-local
+# override. Missing files are ignored, so containers rely purely on real environment variables.
+_SERVICE_DIR = Path(__file__).resolve().parent.parent
+_ENV_FILES = (_SERVICE_DIR.parent.parent / ".env", _SERVICE_DIR / ".env")
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=_ENV_FILES, extra="ignore")
 
     ai_service_port: int = Field(default=8000, alias="AI_SERVICE_PORT")
     mongo_uri: str = Field(default="mongodb://localhost:27017/flowpilot", alias="MONGO_URI")

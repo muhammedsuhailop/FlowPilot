@@ -21,7 +21,30 @@
    docker compose up --build
    ```
 
+## Local Development (without Docker for app services)
+Prerequisites: Node.js 22+, Python 3.13, Docker Desktop (for MongoDB, Redis, Qdrant, RustFS).
+
+1. One-time setup: installs npm workspaces, creates `services/ai-service/.venv` with
+   `requirements-dev.txt`, and creates `.env` with generated dev secrets (never overwrites an existing one):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File infrastructure/scripts/setup-dev.ps1
+   ```
+2. Set `LLM_API_KEY` in `.env`. All services read this single root `.env`
+   (API via `dotenv`, web via Vite `envDir`, AI service via `pydantic-settings`).
+3. Start backing services only: `docker compose up -d mongodb redis qdrant rustfs`
+4. Run the apps in separate terminals:
+   ```bash
+   npm run dev:api                                   # http://localhost:4000/health
+   npm run dev:web                                   # http://localhost:5173
+   cd services/ai-service && .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000
+   ```
+
 ## Local Verification Commands
+Run every check (same as CI) with:
+```powershell
+powershell -ExecutionPolicy Bypass -File infrastructure/scripts/dev-check.ps1
+```
+Or individually:
 ```bash
 npm run typecheck
 npm run lint
@@ -29,7 +52,7 @@ npm run format:check
 npm test
 npm run build
 ```
-For `services/ai-service`:
+For `services/ai-service` (using its `.venv`):
 ```bash
 ruff check .
 pytest
