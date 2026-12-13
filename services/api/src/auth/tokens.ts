@@ -81,3 +81,14 @@ export function parseRefreshToken(token: unknown): ParsedRefreshToken | null {
 export function hashRefreshSecret(secret: string, refreshKey: string): string {
   return createHmac("sha256", refreshKey).update(secret).digest("base64url");
 }
+
+// ---------- Invite tokens: same opaque "<inviteId>.<secret>" shape, separate hash domain ----------
+
+export const generateInviteSecret = generateRefreshSecret;
+export const formatInviteToken = formatRefreshToken;
+export const parseInviteToken = parseRefreshToken;
+
+/** Domain-separated from refresh hashes, so one kind of secret can never satisfy the other. */
+export function hashInviteSecret(secret: string, key: string): string {
+  return createHmac("sha256", key).update(`invite:${secret}`).digest("base64url");
+}

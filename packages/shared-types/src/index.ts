@@ -181,3 +181,77 @@ export const ROLE_PERMISSIONS: Readonly<Record<UserRole, readonly Permission[]>>
 export function can(role: UserRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
+
+// ---------- User management (services/api /api/users/*, /api/auth/invites/*) ----------
+
+/** Higher number = more privilege. */
+export const ROLE_RANK: Readonly<Record<UserRole, number>> = {
+  BUSINESS_OWNER: 4,
+  BUSINESS_ADMIN: 3,
+  SUPPORT_AGENT: 2,
+  VIEWER: 1,
+};
+
+/** Roles that can ever be given through invites or role changes. There is exactly one owner. */
+export const ASSIGNABLE_ROLES = ["BUSINESS_ADMIN", "SUPPORT_AGENT", "VIEWER"] as const;
+export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+
+/**
+ * Whether `actor` may invite into, change, disable or cancel a user with role `target`:
+ * never the owner, never above the actor's own rank. Self-changes are blocked separately.
+ */
+export function canManageRole(actor: UserRole, target: UserRole): boolean {
+  if (target === "BUSINESS_OWNER") return false;
+  return can(actor, "USERS_MANAGE") && ROLE_RANK[target] <= ROLE_RANK[actor];
+}
+
+/** Roles `actor` may assign, for role pickers. */
+export function assignableRolesFor(actor: UserRole): AssignableRole[] {
+  return ASSIGNABLE_ROLES.filter((role) => canManageRole(actor, role));
+}
+
+export interface TeamMember extends PublicUser {
+  createdAt: string;
+  /** Set for INVITED users with a live invite link. */
+  inviteExpiresAt?: string;
+}
+
+export interface InviteUserRequest {
+  email: string;
+  fullName: string;
+  role: AssignableRole;
+}
+
+/** `inviteUrl` carries the only copy of the secret: show it once and let the admin share it. */
+export interface InviteUserResponse {
+  user: TeamMember;
+  inviteUrl: string;
+  expiresAt: string;
+}
+
+export interface InvitePreviewRequest {
+  token: string;
+}
+
+export interface InvitePreview {
+  email: string;
+  fullName: string;
+  role: UserRole;
+  organizationName: string;
+  expiresAt: string;
+}
+
+export interface AcceptInviteRequest {
+  token: string;
+  password: string;
+  /** Optional correction of the name the admin entered. */
+  fullName?: string;
+}
+
+export interface UpdateUserRoleRequest {
+  role: AssignableRole;
+}
+
+export interface UpdateUserStatusRequest {
+  status: "ACTIVE" | "DISABLED";
+}

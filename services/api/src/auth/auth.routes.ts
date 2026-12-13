@@ -2,6 +2,7 @@ import type { AuthResponse } from "@flowpilot/shared-types";
 import { Router, type CookieOptions, type Request, type Response } from "express";
 import { z } from "zod";
 import { ORGANIZATION_SLUG } from "../models/organization.model.js";
+import type { UserManagementService } from "../users/user-management.service.js";
 import type { AuthResult, AuthService } from "./auth.service.js";
 
 export const REFRESH_COOKIE = "fp_rt";
@@ -36,8 +37,16 @@ const loginSchema = z.strictObject({
   password: z.string().min(1).max(128),
 });
 
+const invitePreviewSchema = z.strictObject({ token: z.string().max(128) });
+const acceptInviteSchema = z.strictObject({
+  token: z.string().max(128),
+  password: newPassword,
+  fullName: z.string().trim().min(1).max(120).optional(),
+});
+
 export interface AuthRouteOptions {
   cookieSecure: boolean;
+  invites: UserManagementService;
 }
 
 export function authRouter(service: AuthService, options: AuthRouteOptions): Router {
@@ -85,6 +94,23 @@ export function authRouter(service: AuthService, options: AuthRouteOptions): Rou
       clearCookie(res);
       throw err;
     }
+  });
+
+  // Invite links carry the token in the URL fragment; the web app posts it here in the body,
+  // never in a URL, so it does not end up in logs.
+  router.post("/invites/preview", async (req, res) => {
+    const { token } = invitePreviewSchema.parse(req.body);
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await options.invites.previewInvite(token));
+  });
+
+  router.post("/invites/accept", async (req, res) => {
+    const input = acceptInviteSchema.parse(req.body);
+    respond(
+      res,
+      await options.invites.acceptInvite(input.token, input.password, input.fullName, client(req)),
+      201,
+    );
   });
 
   router.post("/logout", async (req, res) => {

@@ -9,6 +9,8 @@ import { authenticate } from "./http/authenticate.js";
 import { errorHandler, notFoundHandler } from "./http/errors.js";
 import { byBodyEmail, byIp, rateLimit, type RateLimiter } from "./http/rate-limit.js";
 import { meRouter } from "./routes/me.routes.js";
+import { UserManagementService } from "./users/user-management.service.js";
+import { usersRouter } from "./users/users.routes.js";
 
 const MINUTE = 60_000;
 
@@ -24,6 +26,8 @@ export interface RateLimitSettings {
   loginPerEmail: Limit;
   registerPerIp: Limit;
   refreshPerIp: Limit;
+  /** Invite preview + accept: guessing is hopeless (256-bit secrets), but bound the work anyway. */
+  invitePerIp: Limit;
   /** Authenticated API traffic per user (database-design.md §4). */
   apiPerUser: Limit;
 }
@@ -33,6 +37,7 @@ export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
   loginPerEmail: { limit: 10, windowMs: 15 * MINUTE },
   registerPerIp: { limit: 10, windowMs: 60 * MINUTE },
   refreshPerIp: { limit: 120, windowMs: MINUTE },
+  invitePerIp: { limit: 20, windowMs: 15 * MINUTE },
   apiPerUser: { limit: 300, windowMs: MINUTE },
 };
 
@@ -41,6 +46,7 @@ export interface AppConfig {
   /** Readiness probe for dependencies (MongoDB, Redis). Omitted means "nothing to check". */
   isReady?: () => Promise<boolean>;
   auth: AuthSettings & { cookieSecure: boolean };
+  invites: { appBaseUrl: string; ttlHours: number };
   rateLimiter: RateLimiter;
   rateLimits?: Partial<RateLimitSettings>;
   /** Express "trust proxy": hops of reverse proxies whose X-Forwarded-For to trust for req.ip. */
@@ -95,9 +101,17 @@ export function createApp(config: AppConfig): Express {
   );
   app.post("/api/auth/register", limit("register:ip", limits.registerPerIp, byIp));
   app.post("/api/auth/refresh", limit("refresh:ip", limits.refreshPerIp, byIp));
+  app.use("/api/auth/invites", limit("invite:ip", limits.invitePerIp, byIp));
+
+  const authService = new AuthService(config.auth);
+  const userManagement = new UserManagementService(authService, {
+    tokenKey: config.auth.refreshSecret,
+    appBaseUrl: config.invites.appBaseUrl,
+    inviteTtlHours: config.invites.ttlHours,
+  });
   app.use(
     "/api/auth",
-    authRouter(new AuthService(config.auth), { cookieSecure: config.auth.cookieSecure }),
+    authRouter(authService, { cookieSecure: config.auth.cookieSecure, invites: userManagement }),
   );
 
   // ---- Authenticated API: every router below gets the verified req.auth context ----
@@ -108,6 +122,7 @@ export function createApp(config: AppConfig): Express {
     ),
   ];
   app.use("/api/me", ...protectedApi, meRouter());
+  app.use("/api/users", ...protectedApi, usersRouter(userManagement));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

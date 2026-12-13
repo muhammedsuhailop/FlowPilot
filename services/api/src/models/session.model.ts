@@ -6,6 +6,8 @@ export const SESSION_REVOKE_REASONS = [
   "REUSE_DETECTED",
   "USER_INACTIVE",
   "ORGANIZATION_INACTIVE",
+  /** Access tokens carry the role, so a role change ends sessions to apply it immediately. */
+  "ROLE_CHANGED",
 ] as const;
 export type SessionRevokeReason = (typeof SESSION_REVOKE_REASONS)[number];
 

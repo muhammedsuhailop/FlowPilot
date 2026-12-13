@@ -2,7 +2,9 @@ import {
   PERMISSIONS,
   ROLE_PERMISSIONS,
   USER_ROLES,
+  assignableRolesFor,
   can,
+  canManageRole,
   type Permission,
 } from "@flowpilot/shared-types";
 import { describe, expect, it } from "vitest";
@@ -45,5 +47,34 @@ describe("RBAC matrix", () => {
 
   it("denies unknown roles", () => {
     expect(can("PLATFORM_ADMIN" as never, "DASHBOARD_VIEW")).toBe(false);
+  });
+});
+
+describe("role hierarchy (ADR-0006)", () => {
+  it("lets each role manage only roles at or below it, never the owner", () => {
+    // rows: actor, columns: target [Owner, Admin, Agent, Viewer]
+    const expected: Record<string, boolean[]> = {
+      BUSINESS_OWNER: [false, true, true, true],
+      BUSINESS_ADMIN: [false, true, true, true],
+      SUPPORT_AGENT: [false, false, false, false],
+      VIEWER: [false, false, false, false],
+    };
+    for (const actor of USER_ROLES) {
+      expect(USER_ROLES.map((target) => canManageRole(actor, target))).toEqual(expected[actor]);
+    }
+  });
+
+  it("offers role pickers only assignable roles", () => {
+    expect(assignableRolesFor("BUSINESS_OWNER")).toEqual([
+      "BUSINESS_ADMIN",
+      "SUPPORT_AGENT",
+      "VIEWER",
+    ]);
+    expect(assignableRolesFor("BUSINESS_ADMIN")).toEqual([
+      "BUSINESS_ADMIN",
+      "SUPPORT_AGENT",
+      "VIEWER",
+    ]);
+    expect(assignableRolesFor("SUPPORT_AGENT")).toEqual([]);
   });
 });

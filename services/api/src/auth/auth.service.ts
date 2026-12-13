@@ -135,7 +135,7 @@ export class AuthService {
       }
       throw err;
     }
-    return this.startSession(user, organization, tenantId, client);
+    return this.issueSession(user, organization, tenantId, client);
   }
 
   async login(email: string, password: string, client: ClientInfo): Promise<AuthResult> {
@@ -155,7 +155,7 @@ export class AuthService {
     if (!organization || organization.status !== "ACTIVE") {
       throw new AppError(403, "ORGANIZATION_SUSPENDED", "This organization is not active");
     }
-    return this.startSession(user, organization, tenantId, client);
+    return this.issueSession(user, organization, tenantId, client);
   }
 
   async refresh(rawToken: unknown): Promise<AuthResult> {
@@ -236,7 +236,8 @@ export class AuthService {
     );
   }
 
-  private async startSession(
+  /** Opens a new device session and returns tokens; used by login, register and invite accept. */
+  async issueSession(
     user: UserDocument,
     organization: OrganizationDocument,
     tenantId: TenantId,
